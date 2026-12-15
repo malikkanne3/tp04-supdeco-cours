@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; background: #f9fafb; }
+header h1 { margin: 0 0 .2rem; font-size: 1.6rem; }
+header p { margin: 0 0 1.2rem; color: #6b7280; }
+.carte { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.2rem; }
+.barre { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .6rem .7rem; border-bottom: 1px solid #e5e7eb; text-align: left; }
+th { background: #f3f4f6; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; color: #4b5563; }
+td.num, th.num { text-align: center; }
+td.actions { white-space: nowrap; }
+.btn { display: inline-block; padding: .4rem .8rem; border-radius: 6px; border: 1px solid transparent; font-size: .9rem; text-decoration: none; cursor: pointer; }
+.btn-primaire { background: #2563eb; color: #fff; }
+.btn-modifier { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.btn-supprimer { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.btn-neutre { background: #fff; color: #374151; border-color: #d1d5db; }
+.alerte-ok { background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: .7rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+.alerte-erreur { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: .7rem 1rem .7rem 2rem; border-radius: 6px; margin-bottom: 1rem; }
+.alerte-erreur ul { margin: 0; padding-left: .8rem; }
+.vide { text-align: center; color: #6b7280; padding: 1.5rem; }
+.pagination { display: flex; gap: .3rem; justify-content: center; align-items: center; margin-top: 1rem; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: .35rem .7rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
+.pagination .courante { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+.pagination .inactif { color: #9ca3af; background: #f3f4f6; }
+.info { text-align: center; color: #6b7280; font-size: .9rem; margin-top: .6rem; }
+form.formulaire label { display: block; margin-top: 1rem; font-weight: 600; }
+form.formulaire input[type=text], form.formulaire input[type=number] { width: 100%; padding: .55rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 1rem; }
+form.formulaire .boutons { margin-top: 1.4rem; display: flex; gap: .8rem; }
