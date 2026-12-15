@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <title>Supdeco — Gestion des cours</title>
+  <style>
+    :root { color-scheme: light; --navy:#102b46; --blue:#1769aa; --ink:#1c2c3a; --muted:#657789; --line:#dce5ec; --paper:#fff; --bg:#f2f6f9; --red:#b83232; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif }
+    header { background:var(--navy); color:white; padding:28px max(22px,calc((100% - 1080px)/2)) }
+    header h1 { margin:0; font-size:clamp(1.45rem,4vw,2rem) }
+    header p { margin:5px 0 0; color:#d2e0ec }
+    main { max-width:1080px; margin:28px auto; padding:0 18px }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 8px 24px #102b460c }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px }
+    .toolbar p { margin:0; color:var(--muted) }
+    button { font:inherit; cursor:pointer }
+    .btn { border:0; border-radius:8px; padding:9px 14px; font-weight:650 }
+    .primary { background:var(--blue); color:white }
+    .secondary { background:#e9f0f5; color:var(--navy) }
+    .danger { background:#fff0f0; color:var(--red) }
+    .actions { display:flex; gap:7px; flex-wrap:wrap }
+    .table-wrap { overflow-x:auto }
+    table { width:100%; border-collapse:collapse; min-width:680px }
+    th,td { padding:12px 10px; border-bottom:1px solid var(--line); text-align:left }
+    th { color:var(--muted); font-size:.84rem; text-transform:uppercase; letter-spacing:.04em }
+    td:first-child,th:first-child { width:60px }
+    .empty { color:var(--muted); text-align:center; padding:30px }
+    .pagination { display:flex; justify-content:center; align-items:center; gap:8px; margin:20px 0 0 }
+    .pagination button { min-width:38px; border:1px solid var(--line); border-radius:7px; padding:7px 10px; background:white; color:var(--navy) }
+    .pagination button[aria-current="page"] { background:var(--navy); border-color:var(--navy); color:white }
+    .pagination button:disabled { opacity:.45; cursor:default }
+    .notice { margin:0 0 16px; padding:10px 13px; border-radius:8px; background:#e9f7ef; color:#176139 }
+    dialog { width:min(520px,calc(100% - 28px)); border:0; border-radius:14px; padding:0; box-shadow:0 20px 70px #0004 }
+    dialog::backdrop { background:#102b4680 }
+    .dialog-content { padding:22px }
+    .dialog-content h2 { margin:0 0 16px }
+    label { display:block; margin:12px 0 5px; font-weight:600 }
+    input { width:100%; padding:10px 11px; border:1px solid #bdcad5; border-radius:7px; font:inherit }
+    .error { color:var(--red); min-height:1.5em; margin:8px 0 0 }
+    .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px }
+    footer { max-width:1080px; margin:0 auto 26px; padding:0 18px; color:var(--muted); font-size:.9rem }
+    @media(max-width:600px) { main { margin:16px auto } .card { padding:15px } header { padding-top:22px;padding-bottom:22px } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestion des cours — Supdeco</h1>
+    <p>Ajouter, modifier et supprimer les cours du programme.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="liste-titre">
+      <h2 id="liste-titre" hidden>Liste des cours</h2>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="toolbar">
+        <p id="summary"></p>
+        <button class="btn primary" id="add" type="button">+ Nouveau cours</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Code</th><th>Intitulé</th><th>Crédits</th><th>Enseignant</th><th>Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <nav class="pagination" id="pagination" aria-label="Pagination"></nav>
+    </section>
+  </main>
+  <footer>Les données sont conservées dans le navigateur utilisé. Cette démonstration GitHub Pages n’utilise pas de base de données partagée.</footer>
+  <dialog id="editor" aria-labelledby="form-title">
+    <form class="dialog-content" id="course-form" novalidate>
+      <h2 id="form-title">Nouveau cours</h2>
+      <input type="hidden" id="course-id">
+      <label for="code">Code</label><input id="code" maxlength="20" required autocomplete="off">
+      <label for="title">Intitulé</label><input id="title" maxlength="150" required autocomplete="off">
+      <label for="credits">Crédits (1 à 30)</label><input id="credits" type="number" min="1" max="30" required>
+      <label for="teacher">Enseignant</label><input id="teacher" maxlength="100" required autocomplete="off">
+      <p class="error" id="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="btn secondary" id="cancel" type="button">Annuler</button>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    (() => {
+      const key = 'supdeco-cours-v1';
+      const examples = [
+        ['INF101','Algorithmique et programmation',6,'Aïssatou Ndiaye'],['GES102','Management des organisations',5,'Ibrahima Fall'],
+        ['ECO103','Microéconomie',5,'Mamadou Diallo'],['COM104','Communication professionnelle',4,'Fatou Diop'],
+        ['MAT105','Mathématiques appliquées',5,'Ousmane Sarr'],['DRO106','Droit des affaires',4,'Mariama Ba'],
+        ['INF107','Bases de données',6,'Cheikh Thiam'],['GES108','Comptabilité générale',5,'Awa Sow'],
+        ['ECO109','Macroéconomie',5,'Abdoulaye Kane'],['MAR110','Marketing fondamental',4,'Ndeye Gueye'],
+        ['ANG111','Anglais des affaires',3,'Moussa Sy'],['STA112','Statistiques',5,'Khady Mbaye']
+      ];
+      const $ = id => document.getElementById(id);
+      const dialog = $('editor'), form = $('course-form'), rows = $('rows');
+      let page = 1, noticeTimer;
+      function load() {
+        try {
+          const data = JSON.parse(localStorage.getItem(key));
+          if (Array.isArray(data) && data.every(c => c && Number.isInteger(c.id))) return data;
+        } catch (_) {}
+        const seeded = examples.map((c, i) => ({ id:i+1, code:c[0], title:c[1], credits:c[2], teacher:c[3] }));
+        save(seeded); return seeded;
+      }
+      let courses = load();
+      function save(data) { localStorage.setItem(key, JSON.stringify(data)); }
+      function notice(message) { $('notice').textContent=message; $('notice').hidden=false; clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>$('notice').hidden=true,3500); }
+      function button(label, style, fn) { const b=document.createElement('button'); b.type='button'; b.className='btn '+style; b.textContent=label; b.addEventListener('click',fn); return b; }
+      function render() {
+        const pageCount=Math.max(1,Math.ceil(courses.length/5)); page=Math.min(page,pageCount);
+        $('summary').textContent=`${courses.length} cours au total · Page ${page} / ${pageCount}`;
+        rows.replaceChildren();
+        const current=courses.slice((page-1)*5,page*5);
+        if (!current.length) { const tr=document.createElement('tr'), td=document.createElement('td'); td.colSpan=6; td.className='empty'; td.textContent='Aucun cours enregistré.'; tr.append(td); rows.append(tr); }
+        for (const course of current) {
+          const tr=document.createElement('tr');
+          for (const value of [course.id,course.code,course.title,course.credits,course.teacher]) { const td=document.createElement('td'); td.textContent=value; tr.append(td); }
+          const actions=document.createElement('td'); actions.className='actions';
+          actions.append(button('Modifier','secondary',()=>openEditor(course)));
+          actions.append(button('Supprimer','danger',()=>removeCourse(course.id)));
+          tr.append(actions); rows.append(tr);
+        }
+        const nav=$('pagination'); nav.replaceChildren();
+        const prev=document.createElement('button'); prev.textContent='←'; prev.setAttribute('aria-label','Page précédente'); prev.disabled=page<=1; prev.onclick=()=>{page--;render();}; nav.append(prev);
+        for(let p=1;p<=pageCount;p++){ const b=document.createElement('button'); b.textContent=p; if(p===page)b.setAttribute('aria-current','page'); b.onclick=()=>{page=p;render();}; nav.append(b); }
+        const next=document.createElement('button'); next.textContent='→'; next.setAttribute('aria-label','Page suivante'); next.disabled=page>=pageCount; next.onclick=()=>{page++;render();}; nav.append(next);
+      }
+      function openEditor(course) {
+        form.reset(); $('error').textContent=''; $('course-id').value=course?.id ?? '';
+        $('form-title').textContent=course?'Modifier le cours':'Nouveau cours';
+        if(course){$('code').value=course.code;$('title').value=course.title;$('credits').value=course.credits;$('teacher').value=course.teacher;}
+        dialog.showModal(); $('code').focus();
+      }
+      function removeCourse(id) {
+        const course=courses.find(c=>c.id===id); if(!course || !confirm(`Supprimer le cours ${course.code} ?`))return;
+        courses=courses.filter(c=>c.id!==id);save(courses);render();notice(`Cours « ${course.code} » supprimé.`);
+      }
+      $('add').addEventListener('click',()=>openEditor(null));
+      $('cancel').addEventListener('click',()=>dialog.close());
+      dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+      form.addEventListener('submit',e=>{
+        e.preventDefault(); const id=$('course-id').value?Number($('course-id').value):null;
+        const course={id:id??(Math.max(0,...courses.map(c=>c.id))+1),code:$('code').value.trim(),title:$('title').value.trim(),credits:Number($('credits').value),teacher:$('teacher').value.trim()};
+        if(!course.code||!course.title||!course.teacher){$('error').textContent='Tous les champs sont obligatoires.';return;}
+        if(!Number.isInteger(course.credits)||course.credits<1||course.credits>30){$('error').textContent='Les crédits doivent être un nombre entier entre 1 et 30.';return;}
+        if(courses.some(c=>c.id!==id&&c.code.toLocaleLowerCase('fr')===course.code.toLocaleLowerCase('fr'))){$('error').textContent='Ce code de cours existe déjà.';return;}
+        const editing=id!==null; courses=editing?courses.map(c=>c.id===id?course:c):[...courses,course];
+        courses.sort((a,b)=>a.id-b.id);save(courses); page=editing?page:Math.ceil(courses.length/5); dialog.close();render();notice(editing?'Cours modifié.':'Cours ajouté.');
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
